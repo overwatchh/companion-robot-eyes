@@ -1,5 +1,6 @@
 #include <Wire.h>
 #include <Adafruit_SSD1306.h>
+#include "StopwatchOLEDTouch.h"
 constexpr int SCREEN_WIDTH = 128;     // OLED display width, in pixels
 constexpr int SCREEN_HEIGHT = 64;     // OLED display height, in pixels
 
@@ -109,6 +110,16 @@ void setUpRobotEyes(){
   
 }
 
+// stop watch mode
+StopwatchOLEDTouch::Pins pins{
+  .sda   = 7,
+  .scl   = 8,
+  .rst   = -1,   // tied to MCU reset
+  .touch = 4     // TTP223 OUT
+};
+
+StopwatchOLEDTouch chrono(pins);
+
 /* ------------------ Robot modes -------------------- */
 enum class Mode { Default, Love, Name, StopWatch };
 Mode currentMode = Mode::Default;    // <‑‑ NEW MODE VARIABLE
@@ -136,7 +147,10 @@ void showMode() {
       // scrollText("Hello, love  ");
       break;
     case Mode::Name:    
-      scrollText("Phuong Nguyen"); 
+      scrollText("Phuong Nguyen");             
+      break;
+    case Mode::StopWatch:    
+      chrono.tick();
       break;    
   }
 }
@@ -152,7 +166,9 @@ void setup() {
     Serial.println(F("SSD1306 allocation failed"));
     for(;;); // Don't proceed, loop forever
   }
-
+  //setup stopwatch
+  chrono.begin();
+  // setup robot eyes
   setUpRobotEyes();  
   showMode();                         // show initial mode
 } // end of setup
@@ -166,8 +182,8 @@ void loop() {
     switch (currentMode) {
       case Mode::Default: currentMode = Mode::Love;   break;
       case Mode::Love:    currentMode = Mode::Name;   break;
-      // case Mode::Name:    currentMode = Mode::StopWatch;break;
-      case Mode::Name:    currentMode = Mode::Default;break;
+      case Mode::Name:    currentMode = Mode::StopWatch;break;
+      case Mode::StopWatch:    currentMode = Mode::Default;break;
     }
     
   }
