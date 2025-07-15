@@ -49,6 +49,14 @@ void StopwatchOLEDTouch::tick() {
   }
 }
 
+void StopwatchOLEDTouch::destroy(){
+    running_  = false;
+    elapsed_  = 0;
+    display_.clearDisplay();
+    display_.display();
+    setBegin(false);    // optional
+}
+
 // ───────── private ─────────
 void StopwatchOLEDTouch::handleTouch(bool level) {
   uint32_t now = millis();

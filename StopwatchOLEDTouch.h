@@ -23,6 +23,7 @@ public:
 
   void begin();      // call in setup()
   void tick();       // call in loop()
+  void destroy();
   void setRotation(uint8_t r) { display_.setRotation(r); }
 
 private:
@@ -40,8 +41,8 @@ private:
   
 
   // touch handling
-  static constexpr uint16_t TAP_MIN = 30;      // debounce
-  static constexpr uint16_t LONG_MS = 1000;    // long press
+  static constexpr uint16_t TAP_MIN = 20;      // debounce
+  static constexpr uint16_t LONG_MS = 1300;    // long press
   bool     touchPrev_   = false;
   uint32_t touchDownAt_ = 0;
 
