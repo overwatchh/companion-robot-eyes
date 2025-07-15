@@ -1,0 +1,88 @@
+#include "StopwatchOLEDTouch.h"
+
+// ───────── constructor ─────────
+StopwatchOLEDTouch::StopwatchOLEDTouch(const Pins& p,
+                                       uint16_t screenW,
+                                       uint16_t screenH,
+                                       uint8_t  addr)
+  : pins_(p),
+    display_(screenW, screenH, &Wire, p.rst),
+    w_(screenW), h_(screenH)
+{
+  display_.begin(SSD1306_SWITCHCAPVCC, addr);
+}
+
+// ───────── public ─────────
+void StopwatchOLEDTouch::begin() {
+  pinMode(pins_.touch, INPUT);          // TTP223: HIGH when touched
+  Wire.begin(pins_.sda, pins_.scl);
+
+  display_.clearDisplay();
+  display_.setTextWrap(false);
+  draw(0);
+}
+
+void StopwatchOLEDTouch::tick() {
+  // 1) read touch & handle gesture ---------------------------------
+  bool level = digitalRead(pins_.touch);      // HIGH = touched
+  if (level != touchPrev_) {                  // edge detected
+    handleTouch(level);
+    touchPrev_ = level;
+  }
+
+  // 2) refresh display (20 fps) ------------------------------------
+  static uint32_t lastDraw = 0;
+  uint32_t now = millis();
+  if (now - lastDraw >= 50) {
+    uint32_t show = running_ ? elapsed_ + (now - startMs_) : elapsed_;
+    draw(show);
+    lastDraw = now;
+  }
+}
+
+// ───────── private ─────────
+void StopwatchOLEDTouch::handleTouch(bool level) {
+  uint32_t now = millis();
+
+  if (level) {           // finger just touched
+    touchDownAt_ = now;
+  } else {               // finger just released ➜ evaluate duration
+    uint32_t d = now - touchDownAt_;
+    if (d >= TAP_MIN && d < LONG_MS) {              // short tap
+      if (running_) {
+        elapsed_ += now - startMs_;   // pause
+        running_  = false;
+      } else {
+        startMs_  = now;              // start / resume
+        running_  = true;
+      }
+    } else if (d >= LONG_MS) {                        // long press
+      running_  = false;
+      elapsed_  = 0;
+    }
+  }
+}
+
+void StopwatchOLEDTouch::draw(uint32_t ms) {
+  uint32_t cs = (ms / 10)       % 100;
+  uint32_t s  = (ms / 1000)     % 60;
+  uint32_t m  = (ms / 60000)    % 60;
+  uint32_t h  =  ms / 3600000UL;
+
+  char buf[20];
+  snprintf(buf, sizeof(buf), "%02lu:%02lu:%02lu.%02lu", h, m, s, cs);
+
+  display_.clearDisplay();
+  display_.setTextSize(2);
+  display_.setTextColor(SSD1306_WHITE);
+
+  int16_t x1,y1; uint16_t tw,th;
+  display_.getTextBounds(buf,0,0,&x1,&y1,&tw,&th);
+  display_.setCursor((w_ - tw)/2, (h_ - th)/2);
+  display_.print(buf);
+
+  display_.setTextSize(1);
+  display_.setCursor(0, h_ - 8);
+  display_.print(running_ ? "Running – tap to pause" : "Paused – tap to start");
+  display_.display();
+}
