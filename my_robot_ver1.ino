@@ -17,7 +17,7 @@ TouchGesture tgHead(4);   // head sensor – GPIO4
 TouchGesture tgBack(2);   // back sensor – GPIO2
 
 // Stopwatch wrapper
-StopwatchOLEDTouch::Pins pins{7, 8, -1, 2};   // touch on pin4 but unused inside SW now
+StopwatchOLEDTouch::Pins pins{7, 6, -1, 2};   // touch on pin4 but unused inside SW now
 StopwatchOLEDTouch stopwatch(pins);
 ModeStopwatch modeSW(stopwatch);
 
@@ -30,7 +30,7 @@ ModeName    modeName(display);
 ModeManager mm(tgHead, tgBack);
 
 void setup() {
-  Wire.begin(7, 8);
+  Wire.begin(7, 6);
   display.begin(SSD1306_SWITCHCAPVCC, 0x3C);
 
   tgHead.begin();
