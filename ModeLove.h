@@ -10,7 +10,8 @@ public:
   void enter() override;
   void update() override;
   void exit()  override {}
-
+// Getter so ModeManager can access RoboEyes
+  RoboEyes& getEyes() { return roboEyes; }
 private:
   Adafruit_SSD1306& display;
   RoboEyes roboEyes;
